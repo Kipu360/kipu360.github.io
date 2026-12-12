@@ -1,0 +1,257 @@
+---
+// Sección Tecnología del inicio: el diagrama completo siempre a la vista, partido en S3 en dos zonas.
+// Izquierda, "Kipu360 prepara" (off): fuentes -> ingesta -> formatos abiertos -> catálogo en S3.
+// Derecha, "se consulta" (on): un navegador con mapa y consulta, y un agente de IA con AGENTS.md,
+// skills y MCP, ambos leyendo directo desde S3. El flujo se anima en las líneas.
+import type { Idioma } from "../lib/rutas";
+
+interface Props { idioma: Idioma }
+const { idioma } = Astro.props;
+const en = idioma === "en";
+
+const t = en
+  ? {
+      id: "technology",
+      titulo: "From your files to your browser.",
+      prepara: ["WE PREPARE THE DATA", "we do it once"],
+      consulta: ["QUERIED", "no servers, straight from the files"],
+      ingesta: ["Ingest", "validates, cites"],
+      paraIa: "READY FOR AI",
+      lee: "reads AGENTS.md, SKILL.md and MCP",
+      sql: ["SELECT cadmium", "FROM lab"],
+      filtro: "cadmium",
+      anioTxt: "year",
+      pregunta: (a: number) => `How much cadmium in ${a}?`,
+      respuesta: (n: number) => `→ ${n} samples, with source`,
+      cache: "cache",
+      aria: "Kipu360 prepares the data offline: PDF, Excel, shapefile and GeoTIFF files are ingested and saved as GeoParquet, COG and PMTiles in an S3 catalog with STAC and Portolan. Then it is queried online, with no servers: a browser shows a map and runs a query, and an AI assistant in the same browser reads AGENTS.md, skills and MCP.",
+    }
+  : {
+      id: "tecnologia",
+      titulo: "De tus archivos a tu navegador.",
+      prepara: ["PREPARAMOS LOS DATOS", "lo hacemos una sola vez"],
+      consulta: ["SE CONSULTA", "sin servidores, directo desde los archivos"],
+      ingesta: ["Ingesta", "valida y cita"],
+      paraIa: "LISTO PARA LA IA",
+      lee: "lee AGENTS.md, SKILL.md y MCP",
+      sql: ["SELECT cadmio", "FROM laboratorio"],
+      filtro: "cadmio",
+      anioTxt: "año",
+      pregunta: (a: number) => `¿Cuánto cadmio en ${a}?`,
+      respuesta: (n: number) => `→ ${n} muestras, con fuente`,
+      cache: "caché",
+      aria: "Kipu360 prepara los datos sin conexión: archivos PDF, Excel, shapefile y GeoTIFF se ingieren y se guardan como GeoParquet, COG y PMTiles en un catálogo S3 con STAC y Portolan. Luego se consultan en línea, sin servidores: un navegador muestra un mapa y ejecuta una consulta, y una IA en el mismo navegador lee AGENTS.md, skills y MCP.",
+    };
+
+const anios = [[2020, 8], [2022, 12], [2024, 15]];
+const logo = (n: string) => `/brand/tech/${n}`;
+const fuentes = [90, 170, 250, 330];
+const salidas = [130, 210, 290];
+
+// Recorridos de los puntos (mismas curvas que los conectores)
+const aHub = fuentes.map((y) => `M172 ${y} C196 ${y}, 190 210, 212 210`);
+const deHub = salidas.map((y) => `M292 210 C312 210, 308 ${y}, 330 ${y}`);
+const aS3 = salidas.map((y) => `M462 ${y} C490 ${y}, 486 210, 512 210`);
+const hechoIa = "M550 306 V256";
+const haciaNav = "M588 204 C630 204, 640 140, 680 140";
+const haciaNavInv = "M680 148 C640 148, 630 212, 588 212";
+const haciaAg = "M588 216 C630 216, 640 334, 680 334";
+const haciaAgInv = "M680 326 C640 326, 630 222, 588 222";
+
+// Mapa de puntos (forma aproximada del Perú) y sus alfileres
+const rangos = [[2, 5], [1, 6], [0, 6], [0, 7], [1, 8], [2, 8], [3, 8], [4, 7], [5, 7], [5, 6]];
+const celdas = rangos.flatMap(([a, b], r) => Array.from({ length: b - a + 1 }, (_, i) => [a + i, r]));
+const alfileres = [[2, 3], [5, 5], [6, 7]];
+---
+<section class="tecnologia" id={t.id} aria-labelledby="tecnologia-titulo">
+  <h2 id="tecnologia-titulo">{t.titulo}</h2>
+
+  <div class="tecnologia__dibujo">
+    <svg viewBox="0 0 1000 424" role="img" aria-label={t.aria}>
+      <g transform="translate(0 8)">
+      <text x="30" y="16" fill="#fff" font-size="13" font-weight="700" letter-spacing="1.6">{t.prepara[0]}</text>
+      <text x="30" y="34" fill="#D4DCFF" font-size="12.5">{t.prepara[1]}</text>
+      <text x="680" y="16" fill="#fff" font-size="13" font-weight="700" letter-spacing="1.6">{t.consulta[0]}</text>
+      <text x="680" y="34" fill="#D4DCFF" font-size="12.5">{t.consulta[1]}</text>
+
+      <!-- Conectores -->
+      <g fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round">
+        {aHub.map((d) => <path class="conn" d={d} />)}
+        {deHub.map((d) => <path class="conn" d={d} />)}
+        {aS3.map((d) => <path class="conn" d={d} />)}
+        <path class="conn" d={haciaNav} stroke="#FFD54A" />
+        <path class="conn" d={haciaAg} stroke="#FFD54A" />
+        <path class="conn" d={hechoIa} stroke="#FFD54A" />
+      </g>
+
+      <!-- Fuentes -->
+      <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+        <path d={`M34 ${fuentes[0] - 28} H64 L82 ${fuentes[0] - 10} V${fuentes[0] + 28} H34 Z`} />
+        <path d={`M64 ${fuentes[0] - 28} V${fuentes[0] - 10} H82`} />
+        <path d={`M42 ${fuentes[0]} H74 M42 ${fuentes[0] + 10} H74 M42 ${fuentes[0] + 20} H62`} stroke-width="2" opacity="0.7" />
+        <rect x="34" y={fuentes[1] - 26} width="48" height="52" rx="3" />
+        <path d={`M34 ${fuentes[1] - 8} H82 M34 ${fuentes[1] + 9} H82 M50 ${fuentes[1] - 26} V${fuentes[1] + 26} M66 ${fuentes[1] - 26} V${fuentes[1] + 26}`} stroke-width="1.8" opacity="0.7" />
+        <path d={`M36 ${fuentes[2] + 22} L40 ${fuentes[2] - 10} L60 ${fuentes[2] - 26} L82 ${fuentes[2] - 4} L74 ${fuentes[2] + 24} Z`} />
+        {[0, 1, 2, 3].map((r) => [0, 1, 2, 3].map((c) => (
+          <rect x={34 + c * 13} y={fuentes[3] - 26 + r * 13} width="10" height="10" rx="1.5" fill="#fff" fill-opacity={0.25 + ((r * 4 + c * 3) % 5) * 0.16} stroke="none" />
+        )))}
+      </g>
+      <g fill="#fff">
+        {[[40, -10], [60, -26], [82, -4], [74, 24], [36, 22]].map(([x, y]) => <circle cx={x} cy={fuentes[2] + y} r="3" />)}
+      </g>
+      <g fill="#fff" font-size="17" font-weight="700">
+        <text x="100" y={fuentes[0] + 6}>PDF</text>
+        <text x="100" y={fuentes[1] + 6}>Excel</text>
+        <text x="100" y={fuentes[2] + 6}>Shapefile</text>
+        <text x="100" y={fuentes[3] + 6}>GeoTIFF</text>
+      </g>
+
+      <!-- Ingesta -->
+      <circle cx="252" cy="210" r="40" fill="#1C3FD6" stroke="#fff" stroke-width="2.4" />
+      <text x="252" y="209" fill="#fff" font-size="15" font-weight="700" text-anchor="middle">{t.ingesta[0]}</text>
+      <text x="252" y="226" fill="#D4DCFF" font-size="11" text-anchor="middle">{t.ingesta[1]}</text>
+
+      <!-- Formatos abiertos -->
+      <image class="blanco" href={logo("apacheparquet.svg")} x="334" y="114" width="32" height="32" />
+      <text x="374" y="136" fill="#fff" font-size="16" font-weight="700">GeoParquet</text>
+      <image class="blanco" href={logo("cog.png")} x="334" y="194" width="32" height="32" />
+      <text x="374" y="216" fill="#fff" font-size="16" font-weight="700">COG</text>
+      <g fill="none" stroke="#fff" stroke-width="2.2">
+        <rect x="335" y="275" width="13" height="13" rx="2.5" /><rect x="352" y="275" width="13" height="13" rx="2.5" />
+        <rect x="335" y="292" width="13" height="13" rx="2.5" /><rect x="352" y="292" width="13" height="13" rx="2.5" />
+      </g>
+      <text x="374" y="296" fill="#fff" font-size="16" font-weight="700">PMTiles</text>
+
+      <!-- Catálogo: Portolan, STAC, S3 -->
+      <image class="blanco" href={logo("portolan.svg")} x="518" y="56" width="28" height="28" />
+      <text x="554" y="76" fill="#fff" font-size="17" font-weight="700">Portolan</text>
+      <image class="blanco" href={logo("stac.png")} x="518" y="98" width="28" height="28" />
+      <text x="554" y="118" fill="#fff" font-size="17" font-weight="700">STAC</text>
+      <g fill="#1C3FD6" stroke="#fff" stroke-width="2.4" stroke-linejoin="round">
+        <path d="M514 178 L522 234 Q550 250 578 234 L586 178 Z" />
+        <ellipse cx="550" cy="178" rx="36" ry="10" />
+      </g>
+      <text x="550" y="224" fill="#fff" font-size="21" font-weight="700" text-anchor="middle">S3</text>
+
+      <!-- Navegador: mapa y consulta -->
+      <rect x="680" y="60" width="300" height="340" rx="12" fill="none" stroke="#fff" stroke-width="2.5" />
+      <line x1="680" y1="86" x2="980" y2="86" stroke="#fff" stroke-width="2" />
+      <circle cx="696" cy="73" r="3.5" fill="#fff" /><circle cx="709" cy="73" r="3.5" fill="#fff" opacity="0.7" /><circle cx="722" cy="73" r="3.5" fill="#fff" opacity="0.45" />
+      <rect x="738" y="67" width="226" height="12" rx="6" fill="none" stroke="#fff" stroke-width="1.4" opacity="0.7" />
+      {celdas.map(([c, r]) => <circle cx={700 + c * 11} cy={102 + r * 12} r="2.6" fill="#fff" fill-opacity={0.5 + ((c * 3 + r * 5) % 5) * 0.1} />)}
+      {alfileres.map(([c, r], k) => (
+        <g class="alfiler" style={`--k:${k}`}>
+          <circle class="pulso" cx={700 + c * 11} cy={102 + r * 12} r="6" fill="none" stroke="#FFD54A" stroke-width="1.4" />
+          <circle cx={700 + c * 11} cy={102 + r * 12} r="4.2" fill="#FFD54A" />
+        </g>
+      ))}
+      <g fill="none" stroke="#FFD54A" stroke-width="1.6">
+        <rect x="812" y="102" width="150" height="24" rx="12" /><rect x="812" y="134" width="150" height="24" rx="12" />
+      </g>
+      <g fill="#fff" font-size="12.5" font-weight="700">
+        <text x="828" y="118">{t.filtro}</text>
+        {anios.map(([a], k) => <text class="anio" style={`--d:${3 * k}s`} x="828" y="150">{t.anioTxt} {a}</text>)}
+      </g>
+      <path d="M812 186 H962" stroke="#fff" stroke-width="2" opacity="0.35" />
+      <g stroke="#fff" stroke-width="1.6" opacity="0.6"><path d="M812 181 V191 M887 181 V191 M962 181 V191" /></g>
+      <g fill="#D4DCFF" font-size="11" font-weight="700"><text x="812" y="208" text-anchor="middle">2020</text><text x="887" y="208" text-anchor="middle">2022</text><text x="962" y="208" text-anchor="middle">2024</text></g>
+      <circle class="perilla" cx="812" cy="186" r="7" fill="#FFD54A" />
+      {[0, 1, 2].map((i) => (
+        <ellipse class="disco" style={`--i:${i}`} cx="951" cy={234 - i * 6} rx="15" ry="4" fill="#FFD54A" fill-opacity={0.95 - i * 0.18} />
+      ))}
+      <text x="951" y="248" fill="#FFD54A" font-size="9.5" font-weight="700" text-anchor="middle">{t.cache}</text>
+
+      <!-- La IA vive en el mismo navegador: pregunta y respuesta con fuente -->
+      <line x1="680" y1="256" x2="980" y2="256" stroke="#fff" stroke-width="1.4" opacity="0.5" />
+      <text x="700" y="278" fill="#D4DCFF" font-size="12">{t.lee}</text>
+      {anios.map(([a, n], k) => (
+        <g class="anio" style={`--d:${3 * k}s`}>
+          <text x="700" y="304" fill="#fff" font-size="14.5">{t.pregunta(a)}</text>
+          <g fill="#D4DCFF" font-size="11" font-family="ui-monospace, Menlo, monospace">
+            <text x="700" y="326">{t.sql[0]}</text>
+            <text x="700" y="341">{t.sql[1]}</text>
+            <text x="700" y="356">WHERE {t.anioTxt} = {a}</text>
+          </g>
+          <text x="700" y="384" fill="#FFD54A" font-size="14.5" font-weight="700">{t.respuesta(n)}</text>
+        </g>
+      ))}
+
+      <!-- Hecho para la IA: AGENTS.md, skills y MCP salen de Kipu360 junto con los datos -->
+      <text x="550" y="326" fill="#D4DCFF" font-size="11.5" font-weight="700" letter-spacing="1.6" text-anchor="middle">{t.paraIa}</text>
+      {[["AGENTS.md", 452], ["SKILL.md", 523], ["MCP", 594]].map(([n, x]) => (
+        <g>
+          {n === "MCP" ? (
+            <g fill="none" stroke="#FFD54A" stroke-width="2.2" stroke-linecap="round">
+              <circle cx={(x as number) + 5} cy="350" r="5" /><circle cx={(x as number) + 25} cy="350" r="5" />
+              <path d={`M${(x as number) + 10} 350 H${(x as number) + 20}`} />
+            </g>
+          ) : (
+            <g fill="none" stroke="#FFD54A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+              <path d={`M${x as number} 336 H${(x as number) + 14} L${(x as number) + 22} 344 V364 H${x as number} Z`} />
+              <path d={`M${(x as number) + 14} 336 V344 H${(x as number) + 22}`} />
+              <path d={`M${(x as number) + 5} 353 H${(x as number) + 17} M${(x as number) + 5} 359 H${(x as number) + 14}`} stroke-width="1.8" />
+            </g>
+          )}
+          <text x={(x as number) + (n === "MCP" ? 15 : 11)} y="382" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">{n}</text>
+        </g>
+      ))}
+
+      <!-- Puntos que viajan por las líneas -->
+      <g>
+        {aHub.map((d, i) => <circle class="pt" style={`offset-path:path('${d}'); --t:2.6s; --e:${-0.5 - i * 0.55}s`} r="4" fill="#FFD54A" />)}
+        {deHub.map((d, i) => <circle class="pt" style={`offset-path:path('${d}'); --t:2.2s; --e:${-0.3 - i * 0.6}s`} r="4" fill="#fff" />)}
+        {aS3.map((d, i) => <circle class="pt" style={`offset-path:path('${d}'); --t:2.2s; --e:${-0.8 - i * 0.5}s`} r="4" fill="#fff" />)}
+        {[0, 1, 2].map((i) => <circle class="pt" style={`offset-path:path('${haciaNav}'); --t:2.4s; --e:${-0.4 - i * 0.55}s`} r="4" fill="#FFD54A" />)}
+        <circle class="pt" style={`offset-path:path('${haciaNavInv}'); --t:2.4s; --e:-1.9s`} r="4.5" fill="#fff" />
+        {[0, 1, 2].map((i) => <circle class="pt" style={`offset-path:path('${haciaAg}'); --t:2.6s; --e:${-0.9 - i * 0.6}s`} r="4" fill="#FFD54A" />)}
+        {[0, 1].map((i) => <circle class="pt" style={`offset-path:path('${hechoIa}'); --t:1.8s; --e:${-0.3 - i * 0.9}s`} r="4" fill="#FFD54A" />)}
+        <circle class="pt" style={`offset-path:path('${haciaAgInv}'); --t:2.6s; --e:-0.2s`} r="4.5" fill="#fff" />
+      </g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<style>
+  .tecnologia { display: block; background: #1C3FD6; color: #fff; padding: var(--seccion-y) max(var(--s-3), calc((100vw - 1240px) / 2)); }
+  .tecnologia h2 { margin: 0 0 clamp(1.6rem, 3.5vw, 2.6rem); max-width: 28ch; color: #fff; font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem); line-height: 1.12; letter-spacing: -0.03em; }
+  .tecnologia__dibujo { overflow-x: auto; }
+  @media (max-width: 860px) { .tecnologia__dibujo { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 2rem; } }
+  .tecnologia__dibujo svg { display: block; width: 100%; min-width: 820px; height: auto; font-family: var(--font-titulo); }
+
+  .blanco { filter: brightness(0) invert(1); }
+
+  /* Flujo en las líneas: los trazos avanzan y unos puntos viajan por cada recorrido */
+  .conn { stroke-dasharray: 4 7; animation: flujo 1.1s linear infinite; }
+  .pulso { transform-box: fill-box; transform-origin: center; animation: pulso 2.4s ease-out infinite; }
+  .disco { animation: disco 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 0.25s); }
+  .perilla { animation: desliza 9s cubic-bezier(.45, 0, .25, 1) infinite; }
+  .alfiler { animation: aparece 9s ease-in-out infinite; animation-delay: calc(var(--k) * 0.18s); }
+  .anio { opacity: 0; animation: cambia 9s ease-in-out infinite; animation-delay: var(--d); }
+  .cursor { animation: parpadeo 1s steps(2, start) infinite; }
+  .pt { display: none; }
+  @supports (offset-path: path('M0 0 L1 1')) {
+    .pt { display: block; offset-rotate: 0deg; animation: ir var(--t, 2.4s) linear infinite; animation-delay: var(--e, 0s); }
+  }
+
+  @keyframes flujo { to { stroke-dashoffset: -11; } }
+  @keyframes pulso { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.8); opacity: 0; } }
+  @keyframes disco { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+  @keyframes desliza { 0%, 20% { transform: translateX(0); } 36%, 53% { transform: translateX(75px); } 69%, 90% { transform: translateX(150px); } 100% { transform: translateX(0); } }
+  @keyframes aparece { 0%, 26% { opacity: 0.12; } 36%, 100% { opacity: 1; } }
+  @keyframes cambia { 0% { opacity: 0; } 7%, 26% { opacity: 1; } 34%, 100% { opacity: 0; } }
+  @keyframes parpadeo { to { opacity: 0; } }
+  @keyframes ir {
+    0% { offset-distance: 0%; opacity: 0; }
+    12% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .conn, .pulso, .disco, .cursor, .pt, .perilla, .alfiler { animation: none; }
+    .anio { animation: none; }
+    .anio:first-of-type { opacity: 1; }
+    .pt { display: none; }
+  }
+</style>

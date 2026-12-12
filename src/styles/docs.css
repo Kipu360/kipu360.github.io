@@ -1,0 +1,25 @@
+/* Marca de Kipu360 para la documentación (Starlight): tipografías, azul noche y acento amarillo */
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/plus-jakarta-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/plus-jakarta-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root {
+  --sl-font: "Plus Jakarta Sans", system-ui, sans-serif;
+  --sl-font-system: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+h1, h2, h3, h4, .site-title { font-family: "Space Grotesk", system-ui, sans-serif; letter-spacing: -0.02em; }
+
+:root[data-theme="dark"], :root:not([data-theme="light"]) {
+  --sl-color-accent-low: #0e2275;
+  --sl-color-accent: #5b7cff;
+  --sl-color-accent-high: #d4dcff;
+  --sl-color-black: #0e2275;
+  --sl-color-gray-6: color-mix(in srgb, #fff 6%, #0e2275);
+  --sl-color-gray-5: color-mix(in srgb, #fff 12%, #0e2275);
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d4dcff;
+  --sl-color-accent: #1c3fd6;
+  --sl-color-accent-high: #0e2275;
+}

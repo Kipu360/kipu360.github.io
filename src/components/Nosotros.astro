@@ -1,0 +1,60 @@
+---
+// Sección Nosotros del inicio: por qué se puede confiar en Kipu360, sin presentar personas.
+// Tres bloques cortos y una línea de contacto.
+import type { Idioma } from "../lib/rutas";
+
+interface Props { idioma: Idioma }
+const { idioma } = Astro.props;
+const en = idioma === "en";
+
+const CORREO = "hola@kipu360.com";
+
+const t = en
+  ? {
+      id: "about",
+      titulo: "We make environmental data easy to use and easy to verify.",
+      bloques: [
+        ["Who we are", "A data science and geospatial team based in Peru, with experience working with real field and laboratory data."],
+        ["Yours from day one", "We charge for structuring your data, nothing more. Taking it with you is easy, because they are open files."],
+        ["Where it is used", "We work with companies and organizations that need to organize their environmental data."],
+      ],
+      cierre: "Tell us what data you have.",
+    }
+  : {
+      id: "nosotros",
+      titulo: "Hacemos que los datos ambientales sean fáciles de usar y de verificar.",
+      bloques: [
+        ["Quiénes somos", "Un equipo de ciencia de datos y geoespacial, con base en el Perú y experiencia trabajando con datos reales de campo y de laboratorio."],
+        ["Tuyo desde el día uno", "Cobramos por estructurar tus datos, nada más. Llevártelos es fácil, porque son archivos abiertos."],
+        ["Dónde se usa", "Trabajamos con empresas y organizaciones que necesitan ordenar sus datos ambientales."],
+      ],
+      cierre: "Cuéntanos qué datos tienes.",
+    };
+---
+<section class="nosotros" id={t.id} aria-labelledby="nosotros-titulo">
+  <h2 id="nosotros-titulo">{t.titulo}</h2>
+
+  <div class="nosotros__bloques">
+    {t.bloques.map(([tag, texto]) => (
+      <div>
+        <p class="nosotros__tag">{tag}</p>
+        <p class="nosotros__texto">{texto}</p>
+      </div>
+    ))}
+  </div>
+
+  <p class="nosotros__cierre">{t.cierre} <a href={`mailto:${CORREO}`}>{CORREO}</a></p>
+</section>
+
+<style>
+  .nosotros { display: block; background: #0E2275; color: #fff; padding: var(--seccion-y) max(var(--s-3), calc((100vw - 1240px) / 2)); }
+  .nosotros h2 { margin: 0 0 clamp(1.6rem, 3.5vw, 2.6rem); max-width: 28ch; color: #fff; font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem); line-height: 1.12; letter-spacing: -0.03em; }
+  .nosotros__bloques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3.5rem); }
+  .nosotros__bloques > div { padding-top: 0.9rem; border-top: 1px solid rgb(255 255 255 / 0.4); }
+  .nosotros__tag { margin: 0 0 0.6rem; font: 700 1.1rem/1.2 var(--font-titulo); color: #FFD54A; }
+  .nosotros__texto { margin: 0; max-width: 36ch; font: 500 1.15rem/1.5 var(--font-texto); color: #fff; }
+  .nosotros__cierre { margin: clamp(1.6rem, 3.5vw, 2.4rem) 0 0; font: 500 1.15rem/1.5 var(--font-texto); color: #D4DCFF; }
+  .nosotros__cierre a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
+
+  @media (max-width: 860px) { .nosotros__bloques { grid-template-columns: 1fr; } }
+</style>

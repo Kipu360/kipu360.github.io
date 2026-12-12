@@ -1,0 +1,521 @@
+---
+// Portada en español o inglés: mismo globo, mismos casos, textos traducidos.
+import { HF_URL } from "../data/contenido";
+import { puntos, problemas, LOGOS } from "../lib/mundo";
+import { RUTAS } from "../lib/rutas";
+
+interface Props { idioma: "es" | "en" }
+const { idioma } = Astro.props;
+const en = idioma === "en";
+const t = en
+  ? {
+      titulo: "Environmental intelligence you can verify",
+      lema: "Every decision, traced to its source.",
+      bajada: "Excel, PDFs, maps, satellite imagery. All your environmental data in one place, AI-ready.",
+      ingresar: "login",
+      catalogo: "data catalog",
+    }
+  : {
+      titulo: "Inteligencia ambiental verificable",
+      lema: "Cada decisión, respaldada por su fuente.",
+      bajada: "Centralizamos tus datos ambientales dispersos en Excel, PDFs, mapas e imágenes satelitales para que puedas consultarlos con IA.",
+      ingresar: "ingresar",
+      catalogo: "catálogo de datos",
+    };
+const casos = problemas.map(({ en: ingles, ...p }) => (en ? { ...p, ...ingles } : p));
+const mapa = JSON.stringify({ puntos, problemas: casos, logos: LOGOS });
+---
+<section class="portada">
+  <div class="portada__texto">
+    <h1>{t.titulo}</h1>
+    <p class="lema">{t.lema}</p>
+    <p class="bajada">{t.bajada}</p>
+    <div class="botones">
+      <a class="boton-lleno" href={RUTAS.ingresar[idioma]}>{t.ingresar}</a>
+      <a class="boton-borde" href={HF_URL}>{t.catalogo}</a>
+    </div>
+  </div>
+
+  <div class="escena" data-mapa={mapa}>
+    <canvas class="mapa" aria-hidden="true"></canvas>
+    <div class="tarjeta" aria-live="polite">
+      <strong class="tarjeta__titulo"></strong>
+      <span class="tarjeta__lugar"></span>
+      <span class="tarjeta__datos"></span>
+      <div class="tarjeta__stack"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  type Problema = { titulo: string; lugar: string; datos: string; stack: string[]; lon: number; lat: number };
+  type Mapa = { puntos: number[]; problemas: Problema[]; logos: Record<string, string> };
+  type Arista = { a: number; b: number; t0: number; t1: number; ang: number };
+  type Red = { nodos: Map<number, number>; aristas: Arista[] }; // nodo -> instante en que se enciende
+
+  const escena = document.querySelector<HTMLElement>(".escena")!;
+  const lienzo = escena.querySelector<HTMLCanvasElement>(".mapa")!;
+  const ctx = lienzo.getContext("2d")!;
+  const tarjeta = escena.querySelector<HTMLElement>(".tarjeta")!;
+  const M: Mapa = JSON.parse(escena.dataset.mapa || "{}");
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const RAD = Math.PI / 180;
+  // Colores del globo, desde variables CSS ("r g b"), para cambiar la paleta sin tocar el script
+  const estilo = getComputedStyle(escena);
+  const C = Object.fromEntries(["mar", "tierra", "latam", "peru", "red", "caso", "fondo", "guia"].map((k) => [k, estilo.getPropertyValue(`--g-${k}`).trim()]));
+  const A = Object.fromEntries(["mar", "tierra", "latam", "peru"].map((k) => [k, parseFloat(estilo.getPropertyValue(`--g-a-${k}`)) || 0.5]));
+
+  // ---- Puntos como vectores unitarios: los problemas van al final (índice N + p) ----
+  const N = M.puntos.length / 3, P = M.problemas.length, T = N + P;
+  const VX = new Float32Array(T), VY = new Float32Array(T), VZ = new Float32Array(T), TIPO = new Uint8Array(T);
+  const vector = (i: number, lon: number, lat: number) => {
+    const l = lon * RAD, f = lat * RAD;
+    VX[i] = Math.cos(f) * Math.cos(l); VY[i] = Math.cos(f) * Math.sin(l); VZ[i] = Math.sin(f);
+  };
+  const VAR = new Float32Array(N); // variación leve por punto, como relieve
+  for (let i = 0; i < N; i++) { vector(i, M.puntos[i * 3], M.puntos[i * 3 + 1]); TIPO[i] = M.puntos[i * 3 + 2]; VAR[i] = 0.7 + 0.6 * (((i * 2654435761) >>> 0) % 1000) / 1000; }
+  M.problemas.forEach((q, p) => vector(N + p, q.lon, q.lat));
+  let NM = 5200; const MX = new Float32Array(NM), MY = new Float32Array(NM), MZ = new Float32Array(NM);
+  for (let i = 0; i < NM; i++) {
+    const z = 1 - (2 * i + 1) / NM, r = Math.sqrt(1 - z * z), a = i * 2.39996323;
+    MX[i] = r * Math.cos(a); MY[i] = r * Math.sin(a); MZ[i] = z;
+  }
+  // Sin puntos de océano sobre la tierra: se descartan los que quedan cerca de un punto de tierra
+  {
+    const B = 4, cel = new Map<number, number[]>();
+    const clave = (lon: number, lat: number) => Math.floor((lon + 180) / B) * 100 + Math.floor((lat + 90) / B);
+    for (let i = 0; i < N; i++) { const k = clave(M.puntos[i * 3], M.puntos[i * 3 + 1]); (cel.get(k) || cel.set(k, []).get(k)!).push(i); }
+    const cerca = Math.cos(1.75 * RAD);
+    let m = 0;
+    for (let i = 0; i < NM; i++) {
+      const lat = Math.asin(MZ[i]) / RAD, lon = Math.atan2(MY[i], MX[i]) / RAD;
+      let tierra = false;
+      for (let dl = -1; dl <= 1 && !tierra; dl++) for (let dn = -1; dn <= 1 && !tierra; dn++) {
+        const lo = ((Math.floor((lon + 180) / B) + dl + 90) % 90) * 100, la = Math.floor((lat + 90) / B) + dn;
+        for (const j of cel.get(lo + la) || []) if (VX[j] * MX[i] + VY[j] * MY[i] + VZ[j] * MZ[i] > cerca) { tierra = true; break; }
+      }
+      if (!tierra) { MX[m] = MX[i]; MY[m] = MY[i]; MZ[m] = MZ[i]; m++; }
+    }
+    NM = m;
+  }
+  const angulo = (a: number, b: number) => Math.acos(Math.max(-1, Math.min(1, VX[a] * VX[b] + VY[a] * VY[b] + VZ[a] * VZ[b])));
+
+  // ---- Proyección ortográfica: centro (lon0, lat0) en grados ----
+  let lon0 = 20, lat0 = 8; // empieza mirando a África y gira hacia Latinoamérica
+  let cx = 0, cy = 0, R = 1, dpr = 1;
+  let cl = 1, sl = 0, cf = 1, sf = 0;
+  function fijarCentro() { cl = Math.cos(lon0 * RAD); sl = Math.sin(lon0 * RAD); cf = Math.cos(lat0 * RAD); sf = Math.sin(lat0 * RAD); }
+  const PX = new Float32Array(T), PY = new Float32Array(T), PZ = new Float32Array(T);
+  function proyectar() {
+    fijarCentro();
+    for (let i = 0; i < T; i++) {
+      const x1 = VX[i] * cl + VY[i] * sl, y1 = -VX[i] * sl + VY[i] * cl, z = VZ[i];
+      PX[i] = cx + R * y1; PY[i] = cy - R * (z * cf - x1 * sf); PZ[i] = x1 * cf + z * sf;
+    }
+  }
+  function proyectarVector(x: number, y: number, z: number) {
+    const x1 = x * cl + y * sl, y1 = -x * sl + y * cl;
+    return { x: cx + R * y1, y: cy - R * (z * cf - x1 * sf), z: x1 * cf + z * sf };
+  }
+
+  // El lienzo sobresale de su columna: un poco hacia el hueco de la izquierda y hasta el borde
+  // derecho de la página, para que el globo sea grande y se vea entero.
+  let W = 1, H = 1, ox = 0, margenDer = 14;
+  function medir() {
+    W = lienzo.clientWidth; H = lienzo.clientHeight; ox = lienzo.offsetLeft;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+    const sangrado = Math.max(0, ox + W - escena.clientWidth);
+    margenDer = Math.max(14, sangrado * 0.45);
+    R = Math.max(60, Math.min(H / 2 - 14, (W - margenDer - 8) / 2));
+    cx = W - margenDer - R; cy = H / 2;
+  }
+  medir();
+  const observador = new ResizeObserver(() => { medir(); posicionarTarjeta(); });
+  observador.observe(escena); observador.observe(lienzo);
+
+  // ---- La red: desde el problema, cada dato se une al nodo ya conectado más cercano ----
+  const redes = new Map<number, Red>();
+  function red(p: number): Red {
+    if (redes.has(p)) return redes.get(p)!;
+    let s = 17 + p * 131;
+    const azar = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+    const q = N + p;
+    const cerca: [number, number][] = [], lejos: number[] = [];
+    for (let i = 0; i < N; i++) {
+      const d = angulo(q, i) / RAD;
+      if (d > 1.2 && d < 16) cerca.push([i, d]);
+      else if (TIPO[i] && d > 18 && d < 45 && azar() < 0.012) lejos.push(i);
+    }
+    cerca.sort((u, v) => u[1] - v[1]);
+    const elegidos: number[] = [];
+    for (const [i] of cerca) {
+      if (elegidos.length >= 22 || azar() > 0.7) continue;
+      if (elegidos.every((j) => angulo(i, j) / RAD > 2.3)) elegidos.push(i);
+    }
+    elegidos.push(...lejos.slice(0, 5));
+    elegidos.sort((a, b) => angulo(q, a) - angulo(q, b));
+
+    const nodos = new Map<number, number>([[q, 0]]);
+    const aristas: Arista[] = [];
+    const VEL = 0.045; // grados por milisegundo
+    for (const i of elegidos) {
+      const previos = [...nodos.keys()].map((n) => ({ n, d: angulo(n, i) / RAD })).sort((u, v) => u.d - v.d);
+      const desde = previos[0];
+      const t0 = nodos.get(desde.n)! + 40, t1 = t0 + desde.d / VEL;
+      aristas.push({ a: desde.n, b: i, t0, t1, ang: desde.d * RAD });
+      nodos.set(i, t1);
+      const otro = previos[1];
+      if (otro && azar() < 0.35 && otro.d < 11) aristas.push({ a: i, b: otro.n, t0: t1, t1: t1 + otro.d / VEL, ang: otro.d * RAD });
+    }
+    const r = { nodos, aristas };
+    redes.set(p, r);
+    return r;
+  }
+
+  // Arco de círculo máximo entre a y b, hasta la fracción f
+  function arco(a: number, b: number, ang: number, f: number) {
+    const pasos = Math.max(2, Math.ceil((ang * f) / 0.03));
+    const sa = Math.sin(ang) || 1;
+    ctx.beginPath();
+    let dibujando = false;
+    for (let k = 0; k <= pasos; k++) {
+      const t = (k / pasos) * f;
+      const wa = Math.sin((1 - t) * ang) / sa, wb = Math.sin(t * ang) / sa;
+      const p = proyectarVector(wa * VX[a] + wb * VX[b], wa * VY[a] + wb * VY[b], wa * VZ[a] + wb * VZ[b]);
+      if (p.z < 0) { dibujando = false; continue; }
+      if (dibujando) ctx.lineTo(p.x, p.y); else { ctx.moveTo(p.x, p.y); dibujando = true; }
+    }
+    ctx.stroke();
+  }
+
+  // ---- Estado ----
+  let activo: { p: number; t0: number } | null = null;
+  let saliente: { p: number; t0: number; fin: number } | null = null;
+  let vuelo: { de: [number, number]; a: [number, number]; t0: number; dur: number } | null = null;
+
+  function activar(p: number, girar: boolean, t = performance.now()) {
+    if (activo?.p === p) return;
+    if (activo) saliente = { ...activo, fin: t };
+    activo = { p, t0: t + (girar && !quieto ? 650 : 0) };
+    if (girar) volarA(M.problemas[p].lon + 22, M.problemas[p].lat - 16, t); // el problema queda arriba a la izquierda
+    llenarTarjeta(p);
+  }
+  function apagar(t = performance.now()) {
+    if (!activo) return;
+    saliente = { ...activo, fin: t };
+    activo = null;
+    tarjeta.classList.remove("visible");
+  }
+  function volarA(lon: number, lat: number, t = performance.now(), dur = 1100) {
+    let d = lon - lon0; d = ((d + 540) % 360) - 180; // por el camino corto
+    vuelo = { de: [lon0, lat0], a: [lon0 + d, lat], t0: t, dur: quieto ? 1 : dur };
+  }
+
+  function dibujarRed(r: Red, dt: number, alfa: number) {
+    if (alfa <= 0) return;
+    ctx.lineWidth = 1.4; ctx.lineCap = "round";
+    ctx.strokeStyle = `rgb(${C.red} / ${0.72 * alfa})`;
+    for (const e of r.aristas) {
+      if (dt < e.t0) continue;
+      arco(e.a, e.b, e.ang, Math.min(1, (dt - e.t0) / (e.t1 - e.t0)));
+    }
+    for (const [n, t] of r.nodos) {
+      if (n >= N || dt < t || PZ[n] < 0) continue;
+      const g = Math.min(1, (dt - t) / 220);
+      ctx.fillStyle = `rgb(${C.red} / ${alfa})`;
+      ctx.strokeStyle = `rgb(${C.fondo} / ${alfa})`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(PX[n], PY[n], R * 0.0075 + 2.4 * g * (1 + 0.6 * (1 - g)), 0, 6.2832); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = `rgb(${C.red} / ${0.72 * alfa})`; ctx.lineWidth = 1.4;
+    }
+  }
+
+  // ---- Arrastre con inercia ----
+  let arrastre: { x: number; y: number } | null = null;
+  let vel = { x: 0, y: 0 };
+  let tocado = -1e9; // último instante en que el usuario movió el globo
+
+  const inicio = performance.now();
+  let ultimo = inicio;
+  function cuadro(ahora: number) {
+    const t = quieto ? 1e9 : ahora - inicio;
+    const dt = Math.min(50, ahora - ultimo); ultimo = ahora;
+
+    // Giro de entrada, vuelos hacia un problema y la inercia del arrastre
+    if (vuelo) {
+      const f = Math.min(1, (ahora - vuelo.t0) / vuelo.dur);
+      const e = f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
+      lon0 = vuelo.de[0] + (vuelo.a[0] - vuelo.de[0]) * e;
+      lat0 = vuelo.de[1] + (vuelo.a[1] - vuelo.de[1]) * e;
+      if (f >= 1) vuelo = null;
+    } else if (!arrastre && (Math.abs(vel.x) > 0.001 || Math.abs(vel.y) > 0.001)) {
+      lon0 -= vel.x * dt; lat0 = Math.max(-60, Math.min(60, lat0 + vel.y * dt));
+      vel.x *= Math.pow(0.94, dt / 16); vel.y *= Math.pow(0.94, dt / 16);
+    }
+    proyectar();
+
+    const W = lienzo.width;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, lienzo.height);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Esfera
+    const aparece = Math.min(1, t / 700);
+    ctx.globalAlpha = aparece;
+    // Sin fondo: la esfera se lee por los puntos del océano, muy tenues, sobre el color de la página
+    const rMar = Math.max(0.7, R * 0.0058);
+    ctx.fillStyle = `rgb(${C.mar} / ${A.mar})`;
+    ctx.beginPath();
+    for (let i = 0; i < NM; i++) {
+      const x1 = MX[i] * cl + MY[i] * sl, y1 = -MX[i] * sl + MY[i] * cl, z = MZ[i];
+      const pz = x1 * cf + z * sf;
+      if (pz <= 0.05) continue;
+      const px = cx + R * y1, py = cy - R * (z * cf - x1 * sf);
+      const sombra = Math.max(0, 0.42 * (px - cx) / R + 0.48 * (py - cy) / R); // más marcado lejos de la luz
+      const r = rMar * (0.5 + 0.5 * pz) * (0.8 + 0.7 * sombra);
+      ctx.moveTo(px + r, py); ctx.arc(px, py, r, 0, 6.2832);
+    }
+    ctx.fill();
+
+    // Puntos: Latinoamérica más oscura y densa; se desvanecen hacia el borde
+    const rMundo = Math.max(1, R * 0.0078), rLatam = Math.max(0.9, R * 0.0052);
+    for (let i = 0; i < N; i++) {
+      const z = PZ[i];
+      if (z <= 0.02) continue;
+      const nx = (PX[i] - cx) / R, ny = (PY[i] - cy) / R;
+      const luz = Math.max(0.35, -0.42 * nx - 0.48 * ny + 0.77 * z); // luz desde arriba a la izquierda
+      const borde = (0.25 + 0.75 * z) * luz * VAR[i];
+      ctx.fillStyle = TIPO[i] === 2 ? `rgb(${C.peru} / ${A.peru * borde})` : TIPO[i] ? `rgb(${C.latam} / ${A.latam * borde})` : `rgb(${C.tierra} / ${A.tierra * borde})`;
+      ctx.beginPath(); ctx.arc(PX[i], PY[i], (TIPO[i] ? rLatam : rMundo) * (0.6 + 0.4 * z), 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (saliente) {
+      const a = 1 - (ahora - saliente.fin) / 420;
+      if (a <= 0) saliente = null; else dibujarRed(red(saliente.p), quieto ? 1e9 : ahora - saliente.t0, a);
+    }
+    if (activo && ahora >= activo.t0) dibujarRed(red(activo.p), quieto ? 1e9 : ahora - activo.t0, 1);
+
+    // Problemas: nodos naranjas con un halo que late
+    const vis = Math.min(1, Math.max(0, (t - 1300) / 400));
+    for (let p = 0; p < P; p++) {
+      const n = N + p;
+      if (!vis || PZ[n] < 0.05) continue;
+      const esActivo = activo?.p === p;
+      const fase = (ahora / 2400 + p * 0.37) % 1;
+      if (!quieto) {
+        ctx.strokeStyle = esActivo ? `rgb(${C.red} / ${0.5 * (1 - fase)})` : `rgb(${C.caso} / ${0.55 * (1 - fase) * vis})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(PX[n], PY[n], 6 + fase * 14, 0, 6.2832); ctx.stroke();
+      }
+      ctx.globalAlpha = vis;
+      ctx.fillStyle = `rgb(${C.caso})`;
+      ctx.beginPath(); ctx.arc(PX[n], PY[n], esActivo ? 7.5 : 5.5, 0, 6.2832); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = `rgb(${C.fondo})`; ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Línea en codo del problema activo a la tarjeta
+    if (activo && ahora >= activo.t0 && PZ[N + activo.p] > 0.05) {
+      const f = quieto ? 1 : Math.min(1, (ahora - activo.t0 - 120) / 380);
+      if (f > 0) {
+        const x0 = PX[N + activo.p], y0 = PY[N + activo.p];
+        const codo = x0 + (guia.x - x0) * 0.35;
+        const tramos: [number, number][] = [[codo, y0], [codo, guia.y], [guia.x, guia.y]];
+        let resta = f * (Math.abs(codo - x0) + Math.abs(guia.y - y0) + Math.abs(guia.x - codo)), xa = x0, ya = y0;
+        ctx.strokeStyle = `rgb(${C.guia} / 0.85)`; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(xa, ya);
+        for (const [xb, yb] of tramos) {
+          const l = Math.hypot(xb - xa, yb - ya);
+          if (resta >= l) { ctx.lineTo(xb, yb); resta -= l; xa = xb; ya = yb; }
+          else { if (l) ctx.lineTo(xa + ((xb - xa) * resta) / l, ya + ((yb - ya) * resta) / l); break; }
+        }
+        ctx.stroke();
+      }
+      tarjeta.classList.add("visible");
+    } else if (activo && PZ[N + activo.p] <= 0.05) tarjeta.classList.remove("visible");
+
+    requestAnimationFrame(cuadro);
+  }
+  volarA(-52, -24, inicio + 150, 1700);
+  requestAnimationFrame(cuadro);
+
+  // ---- Tarjeta con el problema y el stack que lo resuelve ----
+  let guia = { x: 0, y: 0 };
+  function llenarTarjeta(p: number) {
+    const q = M.problemas[p];
+    tarjeta.querySelector(".tarjeta__titulo")!.textContent = q.titulo;
+    tarjeta.querySelector(".tarjeta__lugar")!.textContent = q.lugar;
+    tarjeta.querySelector(".tarjeta__datos")!.textContent = q.datos;
+    tarjeta.querySelector(".tarjeta__stack")!.replaceChildren(...q.stack.map((nombre, i) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+      chip.style.setProperty("--i", String(i));
+      const img = document.createElement("img");
+      img.src = M.logos[nombre]; img.alt = ""; img.width = 18; img.height = 18;
+      chip.append(img, nombre);
+      return chip;
+    }));
+    tarjeta.classList.remove("visible");
+    void tarjeta.offsetWidth; // reinicia la aparición escalonada
+    posicionarTarjeta();
+  }
+  // La tarjeta queda fija abajo a la derecha del globo; una línea la une al problema
+  // La tarjeta va en la esquina inferior derecha del globo, sobre el océano
+  function posicionarTarjeta() {
+    const ancho = tarjeta.offsetWidth, alto = tarjeta.offsetHeight;
+    const izq = Math.max(0, Math.min(W - ancho - 8, cx + R * 0.98 - ancho));
+    const top = Math.max(0, Math.min(H - alto - 8, cy + R * 0.98 - alto));
+    tarjeta.style.transform = `translate(${izq + ox}px, ${top}px)`;
+    guia = { x: izq, y: top + 22 };
+  }
+
+  // ---- Puntero ----
+  let auto = 0, siguiente = 0, mouseDentro = false;
+  function enEscena(e: PointerEvent) { const r = lienzo.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function masCercano(q: { x: number; y: number }) {
+    let mejor = -1, dm = Infinity;
+    for (let p = 0; p < P; p++) {
+      if (PZ[N + p] < 0.05) continue;
+      const d = Math.hypot(PX[N + p] - q.x, PY[N + p] - q.y);
+      if (d < dm) { dm = d; mejor = p; }
+    }
+    return { i: mejor, d: dm };
+  }
+
+  lienzo.addEventListener("pointerdown", (e) => {
+    const q = enEscena(e);
+    const { i, d } = masCercano(q);
+    if (i >= 0 && d < 22) { activar(i, false); programar(8000); return; }
+    if (Math.hypot(q.x - cx, q.y - cy) > R) return;
+    arrastre = q; vuelo = null; vel = { x: 0, y: 0 };
+    lienzo.setPointerCapture(e.pointerId);
+    lienzo.classList.add("arrastrando");
+  });
+  lienzo.addEventListener("pointermove", (e) => {
+    const q = enEscena(e);
+    if (arrastre) {
+      const k = 57.3 / R; // grados por píxel en el centro del globo
+      const dx = (q.x - arrastre.x) * k, dy = (q.y - arrastre.y) * k;
+      lon0 -= dx; lat0 = Math.max(-60, Math.min(60, lat0 + dy));
+      vel = { x: dx / 16, y: dy / 16 };
+      arrastre = q; tocado = performance.now();
+      clearTimeout(auto);
+      return;
+    }
+    if (e.pointerType !== "mouse") return;
+    mouseDentro = true; clearTimeout(auto);
+    const { i, d } = masCercano(q);
+    if (i >= 0 && d < 26) activar(i, false);
+    else if (activo && d > 80) apagar();
+    lienzo.classList.toggle("sobre-problema", i >= 0 && d < 26);
+  });
+  const soltar = (e: PointerEvent) => {
+    if (!arrastre) return;
+    arrastre = null;
+    lienzo.classList.remove("arrastrando");
+    if (lienzo.hasPointerCapture(e.pointerId)) lienzo.releasePointerCapture(e.pointerId);
+    programar(6000);
+  };
+  lienzo.addEventListener("pointerup", soltar);
+  lienzo.addEventListener("pointercancel", soltar);
+  lienzo.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse" || arrastre) return;
+    mouseDentro = false;
+    apagar();
+    programar(1800);
+  });
+
+  // Sin interacción, el globo viaja de un problema a otro
+  function programar(ms: number) {
+    clearTimeout(auto);
+    auto = window.setTimeout(() => {
+      if (mouseDentro || arrastre || performance.now() - tocado < 4000) { programar(2500); return; }
+      // El globo solo viaja; la tarjeta se abre únicamente al pasar el mouse (o tocar) sobre un caso
+      apagar();
+      volarA(M.problemas[siguiente].lon + 22, M.problemas[siguiente].lat - 16);
+      siguiente = (siguiente + 1) % P;
+      programar(5200);
+    }, ms);
+  }
+  programar(quieto ? 0 : 2000);
+</script>
+
+<style>
+  .portada {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr); gap: var(--s-4);
+    align-items: center; min-height: 0; overflow: hidden;
+    padding: 0 max(var(--s-3), calc((100vw - 1240px) / 2)) var(--s-3);
+    background: var(--fondo-portada);
+  }
+  .portada__texto { max-width: 46rem; position: relative; z-index: 2; }
+  .portada h1 {
+    color: var(--negro); margin: 0 0 0.35em;
+    font-size: clamp(2.7rem, 1.1rem + 3.9vw, 5.6rem); line-height: 1; letter-spacing: -0.045em;
+  }
+  .lema { font-family: var(--font-titulo); font-weight: 500; font-size: clamp(1.35rem, 1rem + 0.9vw, 1.9rem); line-height: 1.2; letter-spacing: -0.02em; color: var(--lema, var(--azul)); margin: 0 0 0.9em; }
+  .bajada { font-size: clamp(1.05rem, 0.95rem + 0.3vw, 1.2rem); line-height: 1.55; color: var(--texto-suave); margin: 0 0 1.8em; max-width: 38ch; }
+
+  .botones { display: flex; flex-wrap: wrap; gap: 0.9rem; }
+  .boton-lleno, .boton-borde { font: 500 1.12rem/1 var(--font-titulo); padding: 1.05rem 1.7rem; border-radius: 4px; text-decoration: none; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+  .boton-lleno { background: var(--azul); color: var(--boton-texto, var(--blanco)); }
+  .boton-lleno:hover { background: color-mix(in srgb, var(--azul) 86%, var(--fondo-portada)); }
+  .boton-borde { color: var(--negro); border: 1.5px solid var(--linea); }
+  .boton-borde:hover { border-color: var(--azul); color: var(--azul); }
+
+
+  .escena { position: relative; height: 100%; min-height: 0; max-height: 50rem; }
+  .escena { --hueco: 14rem; --sangrado: max(var(--s-3), calc((100vw - 1240px) / 2)); }
+  .mapa { position: absolute; top: 0; left: calc(-1 * var(--hueco)); width: calc(100% + var(--hueco) + var(--sangrado));
+    height: 100%; touch-action: none; cursor: grab;
+    mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent), linear-gradient(transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent);
+    mask-composite: intersect; }
+  .mapa.sobre-problema { cursor: pointer; }
+  .mapa.arrastrando { cursor: grabbing; }
+
+  .tarjeta {
+    position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none;
+    display: grid; gap: 0.2rem; width: 14.5rem;
+    padding: 0.8rem 0.9rem 0.9rem; border-radius: 10px;
+    background: var(--tarjeta-fondo); color: var(--tarjeta-texto);
+    box-shadow: 0 14px 34px rgb(0 0 0 / 0.2);
+    opacity: 0; transition: opacity 0.2s ease;
+  }
+  .tarjeta.visible { opacity: 1; transition-delay: 0.25s; }
+  .tarjeta__titulo { font: 700 0.98rem/1.25 var(--font-titulo); letter-spacing: -0.01em; }
+  .tarjeta__lugar { font: 500 0.8rem/1.3 var(--font-titulo); color: color-mix(in srgb, var(--tarjeta-texto) 88%, transparent); }
+  .tarjeta__datos { margin-top: 0.15rem; font-size: 0.8rem; line-height: 1.35; color: color-mix(in srgb, var(--tarjeta-texto) 68%, transparent); }
+  .tarjeta__stack { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.45rem; }
+  .tarjeta :global(.chip) {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.25rem 0.5rem 0.25rem 0.3rem; border-radius: 4px;
+    background: var(--blanco); color: var(--chip-texto, var(--negro));
+    font: 600 0.76rem/1 var(--font-texto);
+    opacity: 0; transform: translateY(5px);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(.3,1.5,.5,1);
+  }
+  .tarjeta :global(.chip img) { width: 15px; height: 15px; object-fit: contain; }
+  .tarjeta.visible :global(.chip) { opacity: 1; transform: none; transition-delay: calc(0.55s + var(--i) * 0.12s); }
+
+  @media (max-width: 900px) {
+    .portada { grid-template-columns: 1fr; align-items: start; padding-top: var(--s-3); gap: var(--s-2); }
+    .escena { height: 30rem; }
+    .escena { --hueco: 0px; --sangrado: 0px; }
+    .mapa { touch-action: pan-y; }
+  }
+  @media (max-width: 520px) {
+    .portada h1 { font-size: 2.55rem; }
+    .lema { font-size: 1.25rem; margin-bottom: 0.7em; }
+    .bajada { margin-bottom: 1.3em; }
+    .botones { flex-wrap: nowrap; gap: 0.6rem; }
+    .boton-lleno, .boton-borde { font-size: 1rem; padding: 0.9rem 1.25rem; }
+      .portada { padding-bottom: 0.25rem; }
+      .escena { height: 19rem; margin-inline: calc(-1 * var(--s-2)); }
+    .tarjeta { width: 12.5rem; padding: 0.7rem 0.8rem 0.8rem; }
+    .tarjeta__titulo { font-size: 0.92rem; }
+    .tarjeta__datos { display: none; }
+    .tarjeta :global(.chip) { font-size: 0.74rem; padding: 0.22rem 0.5rem 0.22rem 0.3rem; }
+    .tarjeta :global(.chip img) { width: 14px; height: 14px; }
+  }
+</style>

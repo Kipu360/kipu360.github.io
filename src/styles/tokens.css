@@ -1,0 +1,109 @@
+/* Tokens de marca Kipu360. Fuente: brand.md del vault (decisiones del 26-nov-2026). */
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-variable.woff2") format("woff2"); font-weight: 300 400; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("/fonts/space-grotesk-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/plus-jakarta-sans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/plus-jakarta-sans-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("/fonts/plus-jakarta-sans-600.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  /* Color */
+  --azul: #003DE2;        /* primario: enlaces, botones, acentos (logo) */
+  --azul-oscuro: #084790; /* titulos y bandas oscuras */
+  --cian: #5FE9E8;        /* solo sobre fondo oscuro */
+  --naranja: #DD7F3D;     /* acentos; texto encima en negro */
+  --verde: #91C575;       /* estados ok, detalles */
+  --piel: #EFEAE6;        /* fondo de pagina */
+  --negro: #252424;       /* texto */
+  --blanco: #FFFFFF;      /* tarjetas */
+  --linea: color-mix(in srgb, var(--negro) 14%, transparent);
+  --texto-suave: color-mix(in srgb, var(--negro) 88%, var(--piel));
+  --fondo-portada: #FCFCFA; /* portada clara, como portolan-sdi.org */
+  /* Globo de la portada, en "r g b" para poder darles transparencia */
+  --g-mar: 14 34 117;      /* océano: puntos más oscuros que el fondo, dan la esfera */
+  --g-tierra: 255 255 255;
+  --g-latam: 255 255 255;
+  --g-peru: 255 255 255;
+  --g-red: 255 255 255;
+  --g-caso: 255 213 74;   /* casos en amarillo */
+  --g-fondo: 28 63 214;
+  --g-guia: 255 255 255;
+  --g-a-mar: 0.95; --g-a-tierra: 0.9; --g-a-latam: 0.85; --g-a-peru: 0.98;
+  --tarjeta-fondo: #0E2275;
+  --tarjeta-texto: #FFFFFF;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Tipografia */
+  --font-titulo: "Space Grotesk", system-ui, sans-serif;
+  --font-texto: "Plus Jakarta Sans", system-ui, sans-serif;
+  --fs-0: 1rem;
+  --fs-1: 1.125rem;
+  --fs-2: clamp(1.75rem, 1.3rem + 1.6vw, 2.6rem);
+  --fs-3: clamp(2.1rem, 1.4rem + 3.4vw, 4.25rem);
+
+  /* Espacio */
+  --s-1: 0.5rem;
+  --s-2: 1rem;
+  --s-3: 1.5rem;
+  --s-4: 2.5rem;
+  --s-5: 4rem;
+  --s-6: 6rem;
+  --ancho: 72rem;
+  --radio: 14px;
+  --seccion-y: clamp(3rem, 6vw, 5rem);
+}
+
+/* Las páginas del sitio van sobre el azul de la marca; el deck y el one-pager siguen claros */
+html:has(body.una-pantalla) {
+  --fondo-portada: #1C3FD6;
+  --negro: #FFFFFF;
+  --azul: #FFFFFF;
+  --azul-oscuro: #FFFFFF;
+  --texto-suave: #D4DCFF;
+  --linea: rgb(255 255 255 / 0.4);
+  --piel: rgb(255 255 255 / 0.14);
+  --lema: #FFD54A;
+  --boton-texto: #1C3FD6;
+  --chip-texto: #0E2275;
+  --campo-texto: #0E2275;
+  --iconos-filtro: invert(1);
+  background: #1C3FD6;
+}
+html:has(body.una-pantalla) body { background: #1C3FD6; }
+
+/* Documentos largos (deck y one-pager) sobre el azul: texto blanco, acentos en amarillo,
+   bandas en azul noche y tarjetas blancas con texto azul noche */
+body.documento {
+  --azul: #FFD54A;
+  --cian: #FFD54A;
+  --azul-oscuro: #0E2275;
+  --piel: #1C3FD6;
+  --fondo-portada: #1C3FD6;
+  --texto-suave: #D4DCFF;
+  --linea: rgb(255 255 255 / 0.3);
+  --iconos-filtro: invert(1);
+  background: #1C3FD6;
+  color: #FFFFFF;
+}
+body.documento h1, body.documento h2, body.documento h3,
+body.documento .cita p, body.documento .flujo__col li, body.documento .flujo__col--salida li strong,
+body.documento .franja__fila, body.documento .franja__titulo, body.documento .hoja__pasos strong, body.documento .hoja dt { color: #FFFFFF; }
+body.documento .logo-kipu, body.documento .menu > a { color: #FFFFFF !important; }
+body.documento .boton, body.documento .flujo__nucleo, body.documento .pipeline li.destacado, body.documento .hoja__pipeline li.destacado,
+body.documento .hoja__pipeline li.destacado strong { color: #0E2275; }
+body.documento .flujo__nucleo div span { opacity: 1; }
+body.documento .boton:hover { background: #FFFFFF; border-color: #FFFFFF; }
+body.documento .boton--borde { color: #FFFFFF; border-color: #FFFFFF; background: transparent; }
+body.documento .boton--borde:hover { color: #0E2275; }
+/* Tarjetas blancas: texto azul noche */
+body.documento .tarjeta h3, body.documento .servicios__grupo h3, body.documento .tarjeta__tipo,
+body.documento .servicios__grupo, body.documento .hoja__pipeline li strong { color: #0E2275; }
+body.documento .servicios__grupo { color: #252424; border-top-color: #FFD54A; }
+body.documento .tarjeta p { color: #4A4F6A; }
+body.documento .hoja__pipeline li { color: #252424; }
+body.documento .hoja { background: #1C3FD6; box-shadow: 0 20px 50px -30px rgb(0 0 0 / 0.5); outline: 1px solid rgb(255 255 255 / 0.25); }
+body.documento .hoja__arq { background: #0E2275; }
+body.documento .hoja__tarjeta { background: rgb(255 255 255 / 0.08); }
+body.documento .pie__titulo { color: #FFD54A; }
+body.documento .seccion--blanca, body.documento .seccion--clara { background: transparent; }
+body.documento .flujo__col li { border-color: rgb(255 255 255 / 0.45); }

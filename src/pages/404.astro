@@ -1,0 +1,10 @@
+---
+import Base from "../layouts/Base.astro";
+import Pronto from "../components/Pronto.astro";
+import { RUTAS } from "../lib/rutas";
+---
+<Base simple title="Kipu360 · Página no encontrada" noindex otroIdioma={RUTAS.noEncontrada.en}>
+  <!-- GitHub Pages sirve esta misma página para cualquier ruta que no existe: si venía del inglés, pasa a la versión en inglés -->
+  <script is:inline slot="cabeza">if (/^\/en(\/|$)/.test(location.pathname)) location.replace("/en/not-found/");</script>
+  <Pronto idioma="es" noExiste />
+</Base>

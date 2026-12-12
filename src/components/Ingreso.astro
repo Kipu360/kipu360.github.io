@@ -1,0 +1,60 @@
+---
+// Pantalla de ingreso. Todavía no hay plataforma detrás: el formulario no envía nada a ningún servidor.
+// Los campos no tienen "name", así que ni siquiera sin JavaScript viajan en la URL.
+import type { Idioma } from "../lib/rutas";
+
+interface Props { idioma: Idioma }
+const { idioma } = Astro.props;
+const t = idioma === "en"
+  ? { titulo: "Login", bajada: "Access the Kipu360 platform.", correo: "Email", ejemplo: "name@organization.com", clave: "Password", boton: "login", aviso: "The platform is not open yet. You will be able to log in here soon." }
+  : { titulo: "Ingresar", bajada: "Accede a la plataforma de Kipu360.", correo: "Correo", ejemplo: "nombre@organizacion.pe", clave: "Contraseña", boton: "ingresar", aviso: "La plataforma todavía no está abierta. Pronto podrás ingresar aquí." };
+---
+<section class="ingreso">
+  <form class="ingreso__caja" novalidate>
+    <h1>{t.titulo}</h1>
+    <p class="ingreso__bajada">{t.bajada}</p>
+
+    <label for="correo">{t.correo}</label>
+    <input id="correo" type="email" autocomplete="email" placeholder={t.ejemplo} required />
+
+    <label for="clave">{t.clave}</label>
+    <input id="clave" type="password" autocomplete="current-password" required />
+
+    <button type="submit">{t.boton}</button>
+    <p class="ingreso__aviso" role="status" hidden>{t.aviso}</p>
+  </form>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>(".ingreso__caja")!;
+  const aviso = form.querySelector<HTMLElement>(".ingreso__aviso")!;
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    aviso.hidden = false;
+  });
+</script>
+
+<style>
+  .ingreso {
+    display: grid; align-content: center; justify-items: start;
+    padding: var(--s-4) max(var(--s-3), calc((100vw - 1240px) / 2));
+    background: var(--fondo-portada);
+  }
+  .ingreso__caja { width: min(100%, 24rem); display: grid; gap: 0.45rem; }
+  .ingreso h1 { color: var(--negro); font-size: clamp(2.4rem, 1.6rem + 2vw, 3.4rem); letter-spacing: -0.04em; margin: 0; }
+  .ingreso__bajada { color: var(--texto-suave); margin: 0 0 1.4rem; }
+  label { font: 500 0.95rem/1.2 var(--font-titulo); color: var(--negro); margin-top: 0.6rem; }
+  input {
+    font: 400 1rem/1.2 var(--font-texto); color: var(--campo-texto, var(--negro));
+    padding: 0.85rem 0.9rem; border: 1.5px solid var(--linea); border-radius: 4px; background: var(--blanco);
+    transition: border-color 0.15s ease;
+  }
+  input:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px var(--lema, transparent); }
+  button {
+    margin-top: 1.4rem; justify-self: start;
+    font: 500 1.12rem/1 var(--font-titulo); color: var(--boton-texto, var(--blanco)); background: var(--azul);
+    padding: 1.05rem 1.7rem; border: 0; border-radius: 4px; cursor: pointer; transition: background 0.15s ease;
+  }
+  button:hover { background: color-mix(in srgb, var(--azul) 86%, var(--fondo-portada)); }
+  .ingreso__aviso { margin: 1rem 0 0; padding: 0.8rem 0.9rem; border-left: 3px solid var(--lema, var(--naranja)); background: var(--piel); font-size: 0.95rem; }
+</style>

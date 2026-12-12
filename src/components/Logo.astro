@@ -1,0 +1,14 @@
+---
+// Logo oficial de Kipu360 (public/brand/logo-grueso.svg: el de logo-claro.svg con KIPU más grueso que 360).
+// Se muestra en blanco para que contraste con el azul de la marca.
+interface Props { class?: string }
+const { class: clase } = Astro.props;
+---
+<span class:list={["logo-kipu", clase]}>
+  <img src="/brand/logo-grueso.svg" alt="Kipu360" width="822" height="378" decoding="async" />
+</span>
+
+<style>
+  .logo-kipu { display: inline-flex; align-items: center; line-height: 1; }
+  .logo-kipu img { display: block; height: 3.4rem; width: auto; filter: brightness(0) invert(1); }
+</style>

@@ -1,0 +1,16 @@
+---
+import Base from "../layouts/Base.astro";
+import Portada from "../components/Portada.astro";
+import Servicios from "../components/Servicios.astro";
+import Tecnologia from "../components/Tecnologia.astro";
+import Nosotros from "../components/Nosotros.astro";
+---
+<Base simple continua>
+  <div class="primera"><Portada idioma="es" /></div>
+  <Servicios idioma="es" />
+  <Tecnologia idioma="es" />
+  <Nosotros idioma="es" />
+</Base>
+<style>
+  .primera { display: grid; height: calc(100svh - 9.5rem); min-height: 30rem; }
+</style>

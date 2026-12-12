@@ -1,0 +1,153 @@
+---
+// Sección Servicios del inicio: un diagrama animado a todo el ancho, con el mismo estilo que
+// Tecnología. Arriba, fuentes públicas -> catálogo público abierto. Abajo, tus datos -> tu espacio
+// privado. Los dos nunca se mezclan y la IA consulta ambos.
+import type { Idioma } from "../lib/rutas";
+
+interface Props { idioma: Idioma }
+const { idioma } = Astro.props;
+const en = idioma === "en";
+
+const t = en
+  ? {
+      id: "services",
+      titulo: "We keep an open catalog of Peru's environmental data.",
+      fuentesPub: "Public sources",
+      pubTit: "Public catalog",
+      textoPub: "Information from public sources, organized and open, with the source of each value.",
+      textoPriv: "Your data is yours. It lives in a space only your organization can see, and it is never mixed with the public catalog or with other clients' data.",
+      tusDatos: "Your data",
+      privTit: "Your private space",
+      nomezcla: "never mixed",
+      ia: "AI",
+      iaSub: "queries both, each stays separate",
+    }
+  : {
+      id: "servicios",
+      titulo: "Mantenemos un catálogo abierto de datos ambientales del Perú.",
+      fuentesPub: "Fuentes públicas",
+      pubTit: "Catálogo público",
+      textoPub: "Información de fuentes públicas, ordenada y abierta, con la fuente de cada dato.",
+      textoPriv: "Tus datos son tuyos. Viven en un espacio que solo tu organización ve, y nunca se mezclan con el catálogo público ni con los de otros clientes.",
+      tusDatos: "Tus datos",
+      privTit: "Tu espacio privado",
+      nomezcla: "nunca se mezclan",
+      ia: "IA",
+      iaSub: "consulta ambos, cada uno separado",
+    };
+
+const filas = [70, 270];
+const entrada = filas.map((y) => `M98 ${y} H152`);
+const salida = filas.map((y) => `M338 ${y} C380 ${y}, 380 170, 418 170`);
+const docs = [0, 30, 60];
+---
+<section class="servicios" id={t.id} aria-labelledby="servicios-titulo">
+  <h2 id="servicios-titulo">{t.titulo}</h2>
+
+  <div class="servicios__fila">
+    <div class="servicios__textos">
+      <div>
+        <p class="servicios__tag">{t.pubTit}</p>
+        <p class="servicios__texto">{t.textoPub}</p>
+      </div>
+      <div>
+        <p class="servicios__tag servicios__tag--priv">{t.privTit}</p>
+        <p class="servicios__texto">{t.textoPriv}</p>
+      </div>
+      <p class="servicios__ia">{t.iaSub}</p>
+    </div>
+
+    <svg class="servicios__dibujo" viewBox="0 0 480 340" role="img" aria-label={`${t.pubTit}, ${t.privTit}, ${t.ia}`}>
+      <g fill="none" stroke-width="1.6" stroke-linecap="round">
+        <path class="conn" d={entrada[0]} stroke="#fff" />
+        <path class="conn" d={entrada[1]} stroke="#FFD54A" />
+        <path class="conn" d={salida[0]} stroke="#fff" />
+        <path class="conn" d={salida[1]} stroke="#FFD54A" />
+      </g>
+
+      <!-- Público -->
+      <g fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        {docs.map((x) => (
+          <g>
+            <path d={`M${x} 52 H${x + 13} L${x + 22} 61 V84 H${x} Z`} />
+            <path d={`M${x + 13} 52 V61 H${x + 22}`} />
+          </g>
+        ))}
+      </g>
+      <text x="0" y="110" fill="#D4DCFF" font-size="14">{t.fuentesPub}</text>
+      <text x="162" y="62" fill="#fff" font-size="18" font-weight="700">{t.pubTit}</text>
+      <g fill="#fff">
+        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [0, 1, 2].map((j) => <circle cx={166 + i * 12} cy={80 + j * 12} r="2.3" opacity={0.35 + ((i * 3 + j * 5) % 7) * 0.09} />))}
+      </g>
+
+      <!-- Separación -->
+      <line x1="0" y1="170" x2="360" y2="170" stroke="#fff" stroke-width="1.2" opacity="0.4" />
+      <text x="180" y="162" fill="#D4DCFF" font-size="14" text-anchor="middle">{t.nomezcla}</text>
+
+      <!-- Privado -->
+      <g fill="none" stroke="#FFD54A" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+        {docs.map((x) => (
+          <g>
+            <path d={`M${x} 252 H${x + 13} L${x + 22} 261 V284 H${x} Z`} />
+            <path d={`M${x + 13} 252 V261 H${x + 22}`} />
+          </g>
+        ))}
+      </g>
+      <text x="0" y="310" fill="#FFD54A" font-size="14" font-weight="700">{t.tusDatos}</text>
+      <text x="162" y="262" fill="#fff" font-size="18" font-weight="700">{t.privTit}</text>
+      <g fill="#FFD54A">
+        {[0, 1, 2, 3, 4, 5].map((i) => [0, 1, 2].map((j) => <circle cx={166 + i * 12} cy={280 + j * 12} r="2.3" opacity={0.5 + ((i * 2 + j * 3) % 5) * 0.12} />))}
+      </g>
+      <g fill="none" stroke="#FFD54A" stroke-width="2" stroke-linecap="round">
+        <rect x="260" y="282" width="20" height="16" rx="3" fill="#FFD54A" />
+        <path d="M265 282 V277 a5 5 0 0 1 10 0 V282" />
+      </g>
+
+      <!-- IA -->
+      <circle cx="442" cy="170" r="36" fill="#fff" />
+      <text x="442" y="178" fill="#1C3FD6" font-size="21" font-weight="700" text-anchor="middle">{t.ia}</text>
+
+      <g>
+        {[0, 1].map((i) => <circle class="pt" style={`offset-path:path('${entrada[0]}'); --t:1.6s; --e:${-0.4 - i * 0.8}s`} r="3.6" fill="#fff" />)}
+        {[0, 1].map((i) => <circle class="pt" style={`offset-path:path('${entrada[1]}'); --t:1.6s; --e:${-0.6 - i * 0.8}s`} r="3.6" fill="#FFD54A" />)}
+        {[0, 1, 2].map((i) => <circle class="pt" style={`offset-path:path('${salida[0]}'); --t:2.4s; --e:${-0.3 - i * 0.8}s`} r="3.6" fill="#fff" />)}
+        {[0, 1, 2].map((i) => <circle class="pt" style={`offset-path:path('${salida[1]}'); --t:2.4s; --e:${-0.6 - i * 0.8}s`} r="3.6" fill="#FFD54A" />)}
+      </g>
+    </svg>
+  </div>
+</section>
+
+<style>
+  .servicios { display: block; background: #0E2275; color: #fff; padding: var(--seccion-y) max(var(--s-3), calc((100vw - 1240px) / 2)); }
+  .servicios h2 { margin: 0 0 clamp(1.6rem, 3.5vw, 2.6rem); max-width: 28ch; color: #fff; font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem); line-height: 1.12; letter-spacing: -0.03em; }
+  .servicios__fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 5rem); align-items: center; }
+  .servicios__textos { display: grid; gap: 1.5rem; }
+  .servicios__textos > div { padding-top: 0.9rem; border-top: 1px solid rgb(255 255 255 / 0.4); }
+  .servicios__tag { margin: 0 0 0.6rem; font: 700 1.1rem/1.2 var(--font-titulo); color: #fff; }
+  .servicios__tag--priv { color: #FFD54A; }
+  .servicios__texto { margin: 0; max-width: 44ch; font: 500 1.15rem/1.5 var(--font-texto); color: #fff; }
+  .servicios__ia { margin: 0; font: 500 1.15rem/1.5 var(--font-texto); color: #D4DCFF; }
+  @media (max-width: 860px) { .servicios__fila { grid-template-columns: 1fr; } .servicios__dibujo { justify-self: start; } }
+  .servicios__dibujo { display: block; width: 100%; height: auto; max-width: 34rem; justify-self: end; font-family: var(--font-titulo); }
+
+  .conn { stroke-dasharray: 4 7; animation: flujo 1.1s linear infinite; }
+  .pulso { transform-box: fill-box; transform-origin: center; animation: pulso 2.4s ease-out infinite; }
+  .pt { display: none; }
+  @supports (offset-path: path('M0 0 L1 1')) {
+    .pt { display: block; offset-rotate: 0deg; animation: ir var(--t, 2.4s) linear infinite; animation-delay: var(--e, 0s); }
+  }
+
+  @keyframes flujo { to { stroke-dashoffset: -11; } }
+  @keyframes pulso { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.8); opacity: 0; } }
+  @keyframes ir {
+    0% { offset-distance: 0%; opacity: 0; }
+    12% { opacity: 1; }
+    88% { opacity: 1; }
+    100% { offset-distance: 100%; opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .conn, .pulso, .pt { animation: none; }
+    .pt { display: none; }
+  }
+</style>
